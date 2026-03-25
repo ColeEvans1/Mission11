@@ -1,24 +1,61 @@
 import { useEffect, useState } from "react";
-import type { Book } from "./types/Book";
+import type { Book } from "../types/Book";
+import { useCart } from "../context/CartContext";
+import { useNavigate, useSearchParams } from "react-router-dom"; 
+import * as bootstrap from "bootstrap";
 
-function BookList() {
+function BookList({selectedCategories}: {selectedCategories: string[]}) {
+  const [searchParams] = useSearchParams();
   const [books, setBooks] = useState<Book[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(
+    Number(searchParams.get('page')) || 1  // read page from URL
+  );
   const [booksPerPage, setBooksPerPage] = useState(5);
   const [sortAsc, setSortAsc] = useState(true);
   const [totalBooks, setTotalBooks] = useState(0);
+  const navigate = useNavigate();
+  const { addToCart } = useCart();
+
+  const handleAddToCart = (book: Book) => {
+  addToCart({
+      bookID: String(book.bookID),
+      title: book.title,
+      quantity: 1,
+      price: book.price,
+      subtotal: book.price,
+    });
+    navigate(`/cart?returnPage=${currentPage}`);
+  };
 
   useEffect(() => {
     const fetchBooks = async () => {
+      
+      const categoryParams = selectedCategories.map((cat) => `bookCategories=${encodeURIComponent(cat)}`).join('&');
+
       const response = await fetch(
-        `https://localhost:5000/Book/AllBooks?pageNum=${currentPage}&pageSize=${booksPerPage}&sortOrder=${sortAsc ? "asc" : "desc"}`
+        `https://localhost:5000/Book/AllBooks?pageNum=${currentPage}&pageSize=${booksPerPage}&sortOrder=${sortAsc ? "asc" : "desc"}${selectedCategories.length ? `&${categoryParams}` : ''}`
       );
       const data = await response.json();
       setBooks(data.books);
       setTotalBooks(data.totalBooks);
     };
     fetchBooks();
-  }, [currentPage, booksPerPage, sortAsc]);
+  }, [currentPage, booksPerPage, sortAsc, selectedCategories]);
+
+  useEffect(() => {
+      const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+      const tooltips = Array.from(tooltipElements).map((el) => {
+          // Dispose any existing tooltip first to prevent duplicates
+          const existing = bootstrap.Tooltip.getInstance(el);
+          if (existing) existing.dispose();
+          return new bootstrap.Tooltip(el);
+      });
+
+      // Cleanup when component re-renders
+      return () => {
+          tooltips.forEach((t) => t.dispose());
+      };
+  }, [books]);
 
   const totalPages = Math.ceil(totalBooks / booksPerPage);
 
@@ -34,7 +71,6 @@ function BookList() {
 
   return (
     <div className="container mt-4">
-      <h1 className="mb-4">Books in the Store</h1>
 
       {/* Controls */}
       <div className="d-flex justify-content-between align-items-center mb-3">
@@ -72,6 +108,15 @@ function BookList() {
               <li><strong>Pages:</strong> {b.pageCount}</li>
               <li><strong>Price:</strong> ${b.price.toFixed(2)}</li>
             </ul>
+            <button
+              className="btn btn-success mt-3"
+              onClick={() => handleAddToCart(b)}
+              data-bs-toggle="tooltip"
+              data-bs-placement="top"
+              title="Add this book to your cart"
+          >
+              Add to Cart
+          </button>
           </div>
         </div>
       ))}
