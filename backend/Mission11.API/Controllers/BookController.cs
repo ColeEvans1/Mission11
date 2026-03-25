@@ -16,9 +16,16 @@ namespace Mission11.API.Controllers
         }
 
         [HttpGet("AllBooks")]
-        public IActionResult GetBooks(int pageNum = 1, int pageSize = 5, string sortOrder = "asc")
+        public IActionResult GetBooks(int pageNum = 1, int pageSize = 5, string sortOrder = "asc", [FromQuery] List<string>? bookCategories = null)
         {
+
             var query = _bookContext.Books.AsQueryable();
+
+            //Book Categories
+            if (bookCategories != null && bookCategories.Any()) 
+            {
+                query = query.Where(b => bookCategories.Contains(b.Category));
+            }
 
             // Sorting
             query = sortOrder == "desc"
@@ -26,7 +33,7 @@ namespace Mission11.API.Controllers
                 : query.OrderBy(b => b.Title);
 
             // Total count before pagination
-            var totalBooks = query.Count();
+            var totalBooks = query.Count();    //maybe move this?
 
             // Pagination
             var books = query
@@ -46,6 +53,16 @@ namespace Mission11.API.Controllers
         //    var something = _bookContext.Projects.Where(b => b.ProjectFunctionalityStatus == "Functional").ToList();
         //    return something;
         //}
+        [HttpGet("GetBookCategories")]
+        public IActionResult GetBookCategories()
+        {
+            var bookCategories = _bookContext.Books
+                .Select(b => b.Category)
+                .Distinct()
+                .ToList();
+
+            return Ok(bookCategories);
+        }
 
     }
 }

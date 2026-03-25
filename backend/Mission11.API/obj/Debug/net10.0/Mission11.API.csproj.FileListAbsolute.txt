@@ -63,3 +63,4 @@ C:\Users\cbeva\OneDrive\Desktop\Mission11\backend\Mission11.API\obj\Debug\net10.
 C:\Users\cbeva\OneDrive\Desktop\Mission11\backend\Mission11.API\obj\Debug\net10.0\Mission11.API.pdb
 C:\Users\cbeva\OneDrive\Desktop\Mission11\backend\Mission11.API\obj\Debug\net10.0\Mission11.API.genruntimeconfig.cache
 C:\Users\cbeva\OneDrive\Desktop\Mission11\backend\Mission11.API\obj\Debug\net10.0\ref\Mission11.API.dll
+C:\Users\cbeva\OneDrive\Desktop\Mission11\backend\Mission11.API\obj\Debug\net10.0\Mission11.API.sourcelink.json
