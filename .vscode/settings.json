@@ -1,0 +1,4 @@
+{
+    "appService.defaultWebAppToDeploy": "/subscriptions/797b32c8-f899-4bac-92fd-a70e56c59366/resourceGroups/appsvc_windows_francecentral/providers/Microsoft.Web/sites/Mission13-Cole",
+    "appService.deploySubpath": "backend\\Mission11.API\\publish"
+}

@@ -6,7 +6,7 @@ interface FetchBooksResponse {
 }
 
 // Base URL for all Book API endpoints
-const API_URL = 'https://localhost:5000/Book'
+const API_URL = 'https://mission13-cole-g5dweea5cafmcuc2.francecentral-01.azurewebsites.net/Book'
 
 export const fetchBooks = async (
     pageNum: number,
