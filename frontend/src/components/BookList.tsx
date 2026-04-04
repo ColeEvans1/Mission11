@@ -1,23 +1,27 @@
 import { useEffect, useState } from "react";
 import type { Book } from "../types/Book";
 import { useCart } from "../context/CartContext";
-import { useNavigate, useSearchParams } from "react-router-dom"; 
+import { useNavigate, useSearchParams } from "react-router-dom";
 import * as bootstrap from "bootstrap";
+import { fetchBooks } from '../api/BooksAPI';
+import Pagination from './Pagination';
 
-function BookList({selectedCategories}: {selectedCategories: string[]}) {
+function BookList({ selectedCategories }: { selectedCategories: string[] }) {
   const [searchParams] = useSearchParams();
   const [books, setBooks] = useState<Book[]>([]);
   const [currentPage, setCurrentPage] = useState(
-    Number(searchParams.get('page')) || 1  // read page from URL
+    Number(searchParams.get('page')) || 1
   );
   const [booksPerPage, setBooksPerPage] = useState(5);
   const [sortAsc, setSortAsc] = useState(true);
   const [totalBooks, setTotalBooks] = useState(0);
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const handleAddToCart = (book: Book) => {
-  addToCart({
+    addToCart({
       bookID: String(book.bookID),
       title: book.title,
       quantity: 1,
@@ -28,41 +32,38 @@ function BookList({selectedCategories}: {selectedCategories: string[]}) {
   };
 
   useEffect(() => {
-    const fetchBooks = async () => {
-      
-      const categoryParams = selectedCategories.map((cat) => `bookCategories=${encodeURIComponent(cat)}`).join('&');
-
-      const response = await fetch(
-        `https://localhost:5000/Book/AllBooks?pageNum=${currentPage}&pageSize=${booksPerPage}&sortOrder=${sortAsc ? "asc" : "desc"}${selectedCategories.length ? `&${categoryParams}` : ''}`
-      );
-      const data = await response.json();
-      setBooks(data.books);
-      setTotalBooks(data.totalBooks);
+    const loadBooks = async () => {
+      try {
+        setLoading(true);
+        const data = await fetchBooks(currentPage, booksPerPage, selectedCategories, sortAsc ? "asc" : "desc");
+        setBooks(data.books);
+        setTotalBooks(data.totalNumBooks);
+      } catch (error) {
+        setError((error as Error).message);
+      } finally {
+        setLoading(false);
+      }
     };
-    fetchBooks();
+    loadBooks();
   }, [currentPage, booksPerPage, sortAsc, selectedCategories]);
 
+  // Must be before early returns!
   useEffect(() => {
-      const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-      const tooltips = Array.from(tooltipElements).map((el) => {
-          // Dispose any existing tooltip first to prevent duplicates
-          const existing = bootstrap.Tooltip.getInstance(el);
-          if (existing) existing.dispose();
-          return new bootstrap.Tooltip(el);
-      });
-
-      // Cleanup when component re-renders
-      return () => {
-          tooltips.forEach((t) => t.dispose());
-      };
+    const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+    const tooltips = Array.from(tooltipElements).map((el) => {
+      const existing = bootstrap.Tooltip.getInstance(el);
+      if (existing) existing.dispose();
+      return new bootstrap.Tooltip(el);
+    });
+    return () => {
+      tooltips.forEach((t) => t.dispose());
+    };
   }, [books]);
 
-  const totalPages = Math.ceil(totalBooks / booksPerPage);
+  if (loading) return <p>Loading books...</p>;
+  if (error) return <p className="text-danger">Error: {error}</p>;
 
-  const handleBooksPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setBooksPerPage(Number(e.target.value));
-    setCurrentPage(1);
-  };
+  const totalPages = Math.ceil(totalBooks / booksPerPage);
 
   const handleSortToggle = () => {
     setSortAsc((prev) => !prev);
@@ -72,27 +73,11 @@ function BookList({selectedCategories}: {selectedCategories: string[]}) {
   return (
     <div className="container mt-4">
 
-      {/* Controls */}
+      {/* Sort control */}
       <div className="d-flex justify-content-between align-items-center mb-3">
         <button className="btn btn-outline-primary" onClick={handleSortToggle}>
           Sort by Title {sortAsc ? "▲" : "▼"}
         </button>
-
-        <div className="d-flex align-items-center gap-2">
-          <label htmlFor="booksPerPage" className="mb-0">
-            Results per page:
-          </label>
-          <select
-            id="booksPerPage"
-            className="form-select w-auto"
-            value={booksPerPage}
-            onChange={handleBooksPerPageChange}
-          >
-            <option value={5}>5</option>
-            <option value={10}>10</option>
-            <option value={20}>20</option>
-          </select>
-        </div>
       </div>
 
       {/* Book Cards */}
@@ -114,49 +99,24 @@ function BookList({selectedCategories}: {selectedCategories: string[]}) {
               data-bs-toggle="tooltip"
               data-bs-placement="top"
               title="Add this book to your cart"
-          >
+            >
               Add to Cart
-          </button>
+            </button>
           </div>
         </div>
       ))}
 
-      {/* Pagination */}
-      <nav>
-        <ul className="pagination justify-content-center flex-wrap">
-          <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
-            <button
-              className="page-link"
-              onClick={() => setCurrentPage((p) => p - 1)}
-            >
-              Previous
-            </button>
-          </li>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        pageSize={booksPerPage}
+        onPageChange={setCurrentPage}
+        onPageSizeChange={(newSize) => {
+          setBooksPerPage(newSize);
+          setCurrentPage(1);
+        }}
+      />
 
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-            <li
-              key={page}
-              className={`page-item ${page === currentPage ? "active" : ""}`}
-            >
-              <button
-                className="page-link"
-                onClick={() => setCurrentPage(page)}
-              >
-                {page}
-              </button>
-            </li>
-          ))}
-
-          <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
-            <button
-              className="page-link"
-              onClick={() => setCurrentPage((p) => p + 1)}
-            >
-              Next
-            </button>
-          </li>
-        </ul>
-      </nav>
     </div>
   );
 }
