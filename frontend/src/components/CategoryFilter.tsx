@@ -14,7 +14,7 @@ function CategoryFilter(
         const fetchCategories = async () => {
             try {
                 const response = await fetch(
-                    'https://localhost:5000/Book/GetBookCategories'
+                    'https://mission13-cole-g5dweea5cafmcuc2.francecentral-01.azurewebsites.net/Book/GetBookCategories'
                 );
                 const data = await response.json();
                 console.log('Fetched categories:', data);

@@ -14,7 +14,11 @@ builder.Services.AddDbContext<BookDbContext>(options =>
 
 builder.Services.AddCors(options => options.AddPolicy("AllowReactApp", policy =>
 {
-    policy.WithOrigins("http://localhost:3000").AllowAnyMethod().AllowAnyHeader();
+    policy.WithOrigins(
+        "http://localhost:3000",
+        "https://gray-sky-0d7ef891e.2.azurestaticapps.net"
+
+        ).AllowAnyMethod().AllowAnyHeader();
 }));
 
 var app = builder.Build();
